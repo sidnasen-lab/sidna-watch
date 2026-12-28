@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b4f83">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
 <title>SIDNA WATCH — Veille élargie 2027</title>
 <style>
 :root{--blue:#0b4f83;--blue2:#0b6ea8;--navy:#082f52;--sky:#eaf4fb;--gold:#f2c94c;--green:#1b9a69;--red:#d9534f;--text:#142033;--muted:#68778a;--line:#dfe7ef;--bg:#f5f8fb;--white:#fff}
@@ -152,7 +156,7 @@ tr.expired td{opacity:.55}
       <button data-page="profile">▣ Profil SIDNA</button>
       <button data-page="admin">⚙ Données &amp; admin</button>
     </nav>
-    <div class="sidebar-footer">V6 • Collecte automatique<br>Veille archivage • documentation • bibliothèques<br><span id="saveInfo">Données enregistrées dans ce navigateur</span></div>
+    <div class="sidebar-footer">V7 • Application installable • Collecte automatique<br>Veille archivage • documentation • bibliothèques<br><span id="saveInfo">Données enregistrées dans ce navigateur</span></div>
   </aside>
   <div class="overlay" id="overlay"></div>
   <main class="main">
@@ -1023,6 +1027,11 @@ async function majAuto() {
 }
 majAuto();
 setInterval(majAuto, 6 * 60 * 60 * 1000);
+  // V7 : installation PWA. La collecte reste executee sur GitHub Actions.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js')
+      .catch(err => console.warn('Mode hors connexion indisponible', err)));
+  }
 </script>
 </body>
 </html>
