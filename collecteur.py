@@ -11,7 +11,10 @@ MOTS = [
     (r"\bnumeris|\bdigiti[sz]|\bscann", "numérisation", "Numérisation"),
     (r"\bged\b|gestion electronique d|gestion documentaire|document management|records management|dematerialisation", "GED", "GED"),
     (r"\bbiblioth|\blibrar", "bibliothèque", "Bibliothèque"),
-    (r"centre de documentation|fonds documentaire|documentation center", "documentation", "Documentation"),
+    (r"centre de documentation|fonds documentaire|documentation center|gestion des connaissances|knowledge management", "documentation", "Documentation"),
+    (r"microfilm|reliure|restauration de documents|plan de classement|records? center", "archivage", "Archivage"),
+    (r"\bocr\b|indexation documentaire", "numérisation", "Numérisation"),
+    (r"rayonnage|compactus|mobile shelving", "équipement d'archives", "Équipement"),
 ]
 
 def norm(t):

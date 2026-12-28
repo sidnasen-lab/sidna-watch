@@ -149,11 +149,10 @@ tr.expired td{opacity:.55}
       <button data-page="stats">▥ Statistiques</button>
       <div class="section">Organisation</div>
       <button data-page="docs">🗂 Dossier administratif <span class="nb red" id="nbDocs"></span></button>
-      <a class="navitem" href="Dossier de soumission/" target="_blank" rel="noopener" title="Ouvrir le dossier local contenant les pièces administratives et documents de soumission">📁 Dossier de soumission</a>
       <button data-page="profile">▣ Profil SIDNA</button>
       <button data-page="admin">⚙ Données &amp; admin</button>
     </nav>
-    <div class="sidebar-footer">V3 • Alertes téléphone<br>Veille archivage • documentation • bibliothèques<br><span id="saveInfo">Données enregistrées dans ce navigateur</span></div>
+    <div class="sidebar-footer">V6 • Collecte automatique<br>Veille archivage • documentation • bibliothèques<br><span id="saveInfo">Données enregistrées dans ce navigateur</span></div>
   </aside>
   <div class="overlay" id="overlay"></div>
   <main class="main">
@@ -324,6 +323,7 @@ function defaultState() {
   const now = Date.now();
   return {
     version: 2,
+    kwV6: true,
     opps: DEMO.map((o, i) => ({ ...o, ref: "", montant: "", lieu: "", notes: "", checklist: {}, scoreManual: null, demo: true, addedAt: new Date(now - (i * 5 + 2) * 86400000).toISOString() })),
     nextId: DEMO.length + 1,
     keywords: DEFAULT_KEYWORDS.slice(), negKeywords: DEFAULT_NEG.slice(),
@@ -353,6 +353,8 @@ function loadState() {
   const d = defaultState();
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
   s.ui = { ...d.ui, ...s.ui };
+  s.opps = (Array.isArray(s.opps) ? s.opps : []).filter((o) => !o.demo);
+  if (!s.kwV6) { s.keywords = [...new Set([...(s.keywords || []), ...d.keywords])]; s.kwV6 = true; }
   s.alertSettings = { ...d.alertSettings, ...s.alertSettings };
   // Ajoute les sources 2027 absentes sans supprimer les sources personnalisées ni les choix actifs de l’utilisateur.
   s.sources = Array.isArray(s.sources) ? s.sources : [];
@@ -361,6 +363,7 @@ function loadState() {
   return s;
 }
 let S = loadState();
+let etatCollecte = "état non disponible pour le moment.";
 let saveTimer;
 function persist() {
   refreshScores();
@@ -497,7 +500,7 @@ function pageHome() {
   return `<div class="page-head"><div><h1>Bienvenue dans SIDNA WATCH</h1><div class="muted">La veille intelligente dédiée à l'archivage, la bibliothéconomie et la documentation.</div></div><div class="actions"><button class="btn" onclick="go('opps')">Voir les opportunités</button><button class="btn secondary" onclick="openForm()">＋ Ajouter un avis</button></div></div>
   <div class="card" style="background:linear-gradient(120deg,#08385e,#0b6ea8);color:#fff;margin-bottom:18px"><div style="max-width:850px"><div style="font-size:12px;opacity:.8">VEILLE IA • SÉNÉGAL</div><h2 style="font-size:28px;margin:5px 0;color:#fff">Détecter les bons marchés avant les autres.</h2><p style="opacity:.85">SIDNA WATCH centralise, filtre et analyse les opportunités liées à vos métiers documentaires.</p><div class="toolbar"><input class="search" id="heroSearch" type="search" placeholder="Rechercher une opportunité puis Entrée…" style="color:var(--text)"><button class="btn gold" onclick="go('analysis')">✦ Analyser un marché</button></div></div></div>
   ${ds.bad ? `<div class="callout bad noprint" style="cursor:pointer" onclick="go('docs')"><b>Dossier administratif incomplet :</b> ${ds.bad} pièce(s) à fournir ou expirée(s). Elles sont exigées dans la plupart des DAO → compléter maintenant.</div>` : ""}
-  <div class="callout" style="margin:14px 0"><b>Veille 2027 — état au 28/12/2026 :</b> aucun avis 2027 spécifiquement lié à l’archivage, à la numérisation, à la GED, aux bibliothèques ou à la documentation n’a pu être confirmé dans les sources consultées. Les plans de passation 2027 sont à surveiller ; les avis publiés seront ajoutés avec leur lien officiel et leur date limite. <a href="http://www.marchespublics.sn/index.php?option=com_plan&amp;task=morepublic&amp;Itemid=105" target="_blank" rel="noopener">Consulter les plans de passation ↗</a></div>
+  <div class="callout" style="margin:14px 0"><b>Collecte automatique (Banque mondiale) :</b> <span id="etatCollecte">${esc(etatCollecte)}</span><br>Les portails sénégalais sont à consulter depuis la page <a href="#sources">Sources</a>.</div>
   <div class="grid g4">${cardMetric(act.length, "Opportunités actives", "Non expirées, non clôturées", 0, "S.ui.filterStatus='_actives';go('opps')")}${cardMetric(act.filter((o) => o._score >= a.minScore).length, `Prioritaires ≥ ${a.minScore}%`, "À traiter")}${cardMetric(act.filter((o) => o.status === "Nouveau").length, "Nouvelles à qualifier", "Veille active")}${cardMetric(act.filter((o) => isUrgent(o)).length, "Échéances proches", `≤ ${a.urgencyDays} jours`, 1, "go('calendar')")}</div>
   <div class="grid g2 mt"><div class="card"><h3>🔥 Priorités du moment</h3>${prio.length ? prio.map((o) => `<div class="notice link" onclick="go('analysis',${o.id})"><div class="row-between"><b>${esc(o.obj)}</b>${scoreSpan(o)}</div><span class="muted small">${esc(o.org)} • ${fmtDate(o.deadline)} (${daysLabel(o.deadline)})</span></div>`).join("") : emptyBox("Aucune opportunité active. Ajoutez ou importez des avis.")}</div>
   <div class="card"><h3>🗓 Prochaines échéances</h3>${next.length ? next.map((o) => `<div class="notice link" onclick="go('detail',${o.id})"><div class="row-between"><b>${esc(o.obj)}</b><span class="badge ${isUrgent(o) ? "b-red" : "b-blue"}">${daysLabel(o.deadline)}</span></div><span class="muted small">${esc(o.org)} • ${statusBadge(o.status)}</span></div>`).join("") : emptyBox("Aucune échéance à venir.")}</div></div>
@@ -595,7 +598,7 @@ function pageDetail() {
   <div class="kv"><b>Source</b><span>${o.url ? `<a href="${esc(o.url)}" target="_blank" rel="noopener">Ouvrir l'avis ↗</a>` : "—"}</span></div>
   <div class="callout ai"><b>Recommandation : ${decision(o).label}</b><br>${esc(decision(o).note)}</div>
   <h3>Notes internes</h3><textarea rows="5" placeholder="Contacts, questions à poser, pièces spécifiques, partenaires envisagés…" oninput="saveNotes(${o.id},this.value)">${esc(o.notes)}</textarea><div class="muted small">Enregistrement automatique.</div></div>
-  <div class="card noprint"><h3>Actions</h3>${o.url ? `<a class="btn block" href="${esc(o.url)}" target="_blank" rel="noopener">🔗 Ouvrir la source directe</a>` : ""}<a class="btn secondary block" href="Dossier de soumission/" target="_blank" rel="noopener">📁 Dossier de soumission</a><button class="btn secondary block" onclick="toggleFav(${o.id})">${o.fav ? "★ Retirer des favoris" : "☆ Ajouter aux favoris"}</button><button class="btn secondary block" onclick="exportICS([${o.id}])">🗓 Ajouter l'échéance à l'agenda</button><button class="btn secondary block" onclick="copySynthese(${o.id})">⧉ Copier la synthèse</button>
+  <div class="card noprint"><h3>Actions</h3>${o.url ? `<a class="btn block" href="${esc(o.url)}" target="_blank" rel="noopener">🔗 Ouvrir la source directe</a>` : ""}<button class="btn secondary block" onclick="toggleFav(${o.id})">${o.fav ? "★ Retirer des favoris" : "☆ Ajouter aux favoris"}</button><button class="btn secondary block" onclick="exportICS([${o.id}])">🗓 Ajouter l'échéance à l'agenda</button><button class="btn secondary block" onclick="copySynthese(${o.id})">⧉ Copier la synthèse</button>
   <hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h4 style="margin:0 0 6px">Suivi</h4><select style="width:100%" onchange="setStatus(${o.id},this.value)">${STATUSES.map((s) => `<option ${o.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>
   <hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><button class="btn danger block" onclick="deleteOpp(${o.id})">🗑 Supprimer cette opportunité</button></div></div>`;
 }
@@ -692,7 +695,7 @@ function pageStats() {
 
 function pageDocs() {
   const ds = docsSummary();
-  return `<div class="page-head"><div><h1>Dossier administratif</h1><div class="muted">Pièces exigées dans les DAO : suivez leurs dates de validité pour ne jamais être éliminé pour une pièce expirée.</div></div><div class="actions"><button class="btn" onclick="addDoc()">＋ Ajouter une pièce</button><a class="btn secondary" href="Dossier de soumission/" target="_blank" rel="noopener">📁 Ouvrir le dossier</a></div></div>
+  return `<div class="page-head"><div><h1>Dossier administratif</h1><div class="muted">Pièces exigées dans les DAO : suivez leurs dates de validité pour ne jamais être éliminé pour une pièce expirée.</div></div><div class="actions"><button class="btn" onclick="addDoc()">＋ Ajouter une pièce</button></div></div>
   <div class="grid g3" style="margin-bottom:16px">${cardMetric(ds.total - ds.bad - ds.warn, "Pièces valides", "")}${cardMetric(ds.warn, "Expirent sous 30 jours", "À renouveler", 1)}${cardMetric(ds.bad, "À fournir / expirées", ds.bad ? "Bloquant pour soumettre" : "", 1)}</div>
   <div class="card"><div class="tablewrap"><table class="table"><thead><tr><th>Pièce</th><th>N° / référence</th><th>Délivrée le</th><th>Valable jusqu'au</th><th>État</th><th></th></tr></thead><tbody>${S.docs.map((d) => { const st = docState(d); return `<tr><td><input type="text" value="${esc(d.name)}" onchange="setDoc(${d.id},'name',this.value)" style="width:100%;min-width:200px"></td><td><input type="text" value="${esc(d.num)}" onchange="setDoc(${d.id},'num',this.value)" placeholder="—"></td><td><input type="date" value="${esc(d.issued)}" onchange="setDoc(${d.id},'issued',this.value)"></td><td><input type="date" value="${esc(d.expires)}" onchange="setDoc(${d.id},'expires',this.value)" title="Laisser vide si sans date d'expiration"></td><td><span class="badge ${st.cls}">${esc(st.label)}</span></td><td><button class="iconbtn" onclick="delDoc(${d.id})" title="Supprimer" aria-label="Supprimer">🗑</button></td></tr>`; }).join("")}</tbody></table></div>
   <div class="callout"><b>Rappel :</b> la validité des attestations (quitus fiscal, IPRES, CSS, non-faillite…) est limitée dans le temps — vérifiez la durée exacte indiquée sur chaque pièce et dans le DAO.</div></div>`;
@@ -708,7 +711,7 @@ function pageProfile() {
   <div class="card"><h3>Domaines prioritaires</h3>${DOMAINS.map((x, i) => `<div class="switch"><span>${esc(x)}</span><input id="profDomaine${i}" type="checkbox" ${p.domaines.includes(x) ? "checked" : ""} onchange="toggleDomain('${i}',this.checked)"></div>`).join("")}</div></div>
   <div class="grid g2 mt"><div class="card"><h3>Mots-clés de pertinence (${S.keywords.length})</h3><div class="muted small">Les mots-clés « cœur de métier » (archivage, numérisation, GED…) pèsent plus lourd.</div><div class="chips">${S.keywords.map((k, i) => `<span class="chip">${esc(k)}<button onclick="delKw('keywords',${i})" aria-label="Retirer">×</button></span>`).join("")}</div><div class="toolbar"><input class="search" id="kwAdd" type="text" placeholder="Ajouter un mot-clé puis Entrée" onkeydown="if(event.key==='Enter')addKw('keywords','kwAdd')"><button class="btn secondary" onclick="addKw('keywords','kwAdd')">Ajouter</button></div></div>
   <div class="card"><h3>Mots-clés d'exclusion (${S.negKeywords.length})</h3><div class="muted small">Chaque mot trouvé retire 30 points (marchés hors cœur de métier).</div><div class="chips">${S.negKeywords.map((k, i) => `<span class="chip neg">${esc(k)}<button onclick="delKw('negKeywords',${i})" aria-label="Retirer">×</button></span>`).join("")}</div><div class="toolbar"><input class="search" id="negAdd" type="text" placeholder="Ajouter une exclusion puis Entrée" onkeydown="if(event.key==='Enter')addKw('negKeywords','negAdd')"><button class="btn secondary" onclick="addKw('negKeywords','negAdd')">Ajouter</button></div><button class="btn secondary sm" onclick="resetKw()">Rétablir les listes par défaut</button></div></div>
-  <div class="grid g2 mt"><div class="card"><h3>Fiche légale</h3>${[["Nom commercial", sidnaLegal.nomCommercial], ["Sigle", sidnaLegal.sigle], ["Dénomination", sidnaLegal.denomination], ["Régime juridique", sidnaLegal.regime], ["Dirigeant", sidnaLegal.gerant], ["NINEA", sidnaLegal.ninea + " (avis du " + sidnaLegal.ninea_date + ")"], ["RCCM", sidnaLegal.rccm + " (du " + sidnaLegal.rccm_date + ")"], ["Activités déclarées", sidnaLegal.activites], ["Adresse", sidnaLegal.adresse], ["Téléphone", sidnaLegal.telephone], ["Secrétaire général", sidnaLegal.secretaire], ["Effectif", sidnaLegal.effectif], ["Capital", sidnaLegal.capital]].map(([k, v]) => `<div class="kv"><b>${k}</b><span>${esc(v)}</span></div>`).join("")}</div>
+  <div class="grid g2 mt"><div class="card"><h3>Fiche légale</h3>${[["Nom commercial", sidnaLegal.nomCommercial], ["Sigle", sidnaLegal.sigle], ["Dénomination", sidnaLegal.denomination], ["Régime juridique", sidnaLegal.regime], ["Dirigeant", sidnaLegal.gerant], ["NINEA", sidnaLegal.ninea + " (avis du " + sidnaLegal.ninea_date + ")"], ["RCCM", sidnaLegal.rccm + " (du " + sidnaLegal.rccm_date + ")"], ["Activités déclarées", sidnaLegal.activites], ["Adresse", sidnaLegal.adresse], ["Téléphone", sidnaLegal.telephone], ["Secrétaire général", sidnaLegal.secretaire], ["Effectif", sidnaLegal.effectif], ["Capital", sidnaLegal.capital]].filter(([, v]) => v && !/^ \(/.test(v)).map(([k, v]) => `<div class="kv"><b>${k}</b><span>${esc(v)}</span></div>`).join("")}</div>
   <div class="card"><h3>Points d'attention pour les soumissions</h3><div class="notice">Entreprise immatriculée le ${sidnaLegal.rccm_date} : vérifier dans chaque DAO les exigences d'ancienneté, d'expérience similaire et de chiffre d'affaires. Les procédures simplifiées (DRP, demandes de cotation) et la sous-traitance ou le groupement avec un partenaire expérimenté sont les plus accessibles au démarrage.</div><div class="notice link" onclick="go('docs')">Pièces administratives à tenir à jour : NINEA, RCCM, quitus fiscal, attestations IPRES et CSS, attestation de non-faillite → <b>suivre dans « Dossier administratif »</b>.</div></div></div>`;
 }
 function toggleDomain(i, on) { const d = DOMAINS[+i]; S.profile.domaines = on ? [...new Set([...S.profile.domaines, d])] : S.profile.domaines.filter((x) => x !== d); persist(); toast("Domaines mis à jour — scores recalculés"); }
@@ -1014,7 +1017,8 @@ async function majAuto() {
       localStorage.setItem("sidnaDerniereCollecte", txt);
     }
     const e = await (await fetch("etat.json", { cache: "no-store" })).json();
-    $("#saveInfo").textContent = "Collecte du " + new Date(e.date).toLocaleString("fr-FR") + " : " + e.retenus + " avis";
+    etatCollecte = "dernière le " + new Date(e.date).toLocaleString("fr-FR") + " — " + e.lus + " avis lus, " + e.retenus + " retenu(s).";
+    const el = $("#etatCollecte"); if (el) el.textContent = etatCollecte;
   } catch (err) { console.warn("Mise à jour impossible", err); }
 }
 majAuto();
