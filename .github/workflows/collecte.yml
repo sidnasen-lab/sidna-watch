@@ -18,9 +18,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python3 collecteur.py
-      - run: mkdir site && cp index.html collecte.json etat.json manifest.webmanifest service-worker.js icon-192.png icon-512.png site/
+      - name: Analyser les avis publics avec Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-2.5-flash
+        run: python3 analyse_ia.py
+      - run: mkdir site && cp index.html collecte.json etat.json analyses.json manifest.webmanifest service-worker.js icon-192.png icon-512.png site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
       - id: publication
         uses: actions/deploy-pages@v4
+
