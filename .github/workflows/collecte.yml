@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python3 collecteur.py
-      - run: mkdir site && cp index.html collecte.json etat.json site/
+      - run: mkdir site && cp index.html collecte.json etat.json manifest.webmanifest service-worker.js icon-192.png icon-512.png site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
